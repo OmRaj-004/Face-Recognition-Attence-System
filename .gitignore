@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Database (created at runtime, contains biometric data - never commit)
+attendance.db
+attendance.db-wal
+attendance.db-shm
+
+# Face samples: personal biometric data, must not be committed
+dataset/*
+!dataset/.gitkeep
+
+# Trained model artifacts (regenerate with: press Retrain in the UI)
+encodings/*
+!encodings/.gitkeep
+
+# Keep the detector models tracked - the project needs them to run
+!models/*.onnx
+!models/*.xml
+
+# Environment / editors
+.env
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini

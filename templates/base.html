@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Face Attendance{% endblock %}</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('index') }}">
+      <span class="brand-mark">FA</span>
+      <span>Face Attendance</span>
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+            data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      {% if current_user %}
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
+              href="{{ url_for('index') }}">Scanner</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'register' %}active{% endif %}"
+              href="{{ url_for('register') }}">Register</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}"
+              href="{{ url_for('users') }}">Users</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'attendance_records' %}active{% endif %}"
+              href="{{ url_for('attendance_records') }}">Records</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+              href="{{ url_for('dashboard') }}">Dashboard</a></li>
+        </ul>
+
+        <form class="d-flex align-items-center gap-2 me-3 session-picker" method="post"
+              action="{{ url_for('set_session') }}">
+          <label class="text-secondary small mb-0" for="session_id">Session</label>
+          <select class="form-select form-select-sm" id="session_id" name="session_id"
+                  onchange="this.form.submit()">
+            {% for s in sessions %}
+              <option value="{{ s }}" {% if s == default_session %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+            <option value="default" {% if default_session == 'default' %}selected{% endif %}>default</option>
+          </select>
+        </form>
+
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge-engine" title="Detector / recognition backend">
+            {{ detector }} / {{ backend }}
+          </span>
+          <span class="text-secondary small">{{ current_user }}</span>
+          <a class="btn btn-sm btn-outline-light" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+      {% else %}
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item">
+            <a class="btn btn-sm btn-primary" href="{{ url_for('login') }}">Admin login</a>
+          </li>
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<main class="{% block main_class %}container-fluid py-4{% endblock %}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container-fluid px-0">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="app-footer text-center text-secondary small py-3">
+  Face Recognition Attendance System &middot; Python &middot; OpenCV &middot; Flask
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

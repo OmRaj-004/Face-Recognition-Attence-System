@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Scanner &middot; Face Attendance{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Live feed -->
+  <div class="col-lg-8">
+    <div class="card scanner-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-camera-video me-2"></i>Live scanner</span>
+        <div class="d-flex align-items-center gap-2">
+          <span id="cameraStatus" class="status-pill status-idle">Starting…</span>
+          <span id="fpsBadge" class="badge text-bg-secondary">0 fps</span>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="video-wrapper" id="videoWrapper">
+          <img id="videoFeed" class="video-frame" alt="Live camera feed">
+          <div class="video-placeholder" id="videoPlaceholder">
+            <div class="spinner-border text-primary mb-3" role="status">
+              <span class="visually-hidden">Loading</span>
+            </div>
+            <p class="text-secondary mb-1">Connecting to camera…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-light" id="startBtn">Start</button>
+          <button class="btn btn-sm btn-outline-light" id="stopBtn">Stop</button>
+        </div>
+        <div class="text-secondary small">
+          Stand in front of the camera and hold still for a moment.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live stats -->
+  <div class="col-lg-4">
+    <div class="row g-3 mb-3">
+      <div class="col-6">
+        <div class="card stat-card h-100">
+          <div class="card-body">
+            <div class="stat-label">Marked today</div>
+            <div class="stat-value" id="statMarked">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card stat-card h-100">
+          <div class="card-body">
+            <div class="stat-label">Rate</div>
+            <div class="stat-value" id="statRate">0%</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card stat-card h-100">
+          <div class="card-body">
+            <div class="stat-label">Registered</div>
+            <div class="stat-value" id="statUsers">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card stat-card h-100">
+          <div class="card-body">
+            <div class="stat-label">Session</div>
+            <div class="stat-value stat-value-sm" id="statSession">{{ default_session }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Last recognition -->
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="bi bi-broadcast me-2"></i>Last event</div>
+      <div class="card-body" id="lastEvent">
+        <p class="text-secondary small mb-0">Waiting for a recognition…</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-semibold"><i class="bi bi-shield-exclamation me-2"></i>Notes</div>
+      <div class="card-body text-secondary small">
+        <p class="mb-2">No registered faces yet?</p>
+        <a class="btn btn-sm btn-primary w-100" href="{{ url_for('register') }}">
+          Register the first user
+        </a>
+        <hr class="my-3">
+        <p class="mb-0">
+          This system has no liveness detection, so a photograph can be used
+          to fool it. Do not rely on it for high-stakes attendance.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's records -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Today&rsquo;s attendance</span>
+        <a class="btn btn-sm btn-outline-light" href="{{ url_for('attendance_records') }}">
+          View all records
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Time</th><th>User ID</th><th>Name</th>
+              <th>Session</th><th>Status</th><th>Method</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in records %}
+              <tr>
+                <td class="font-monospace">{{ record.check_in_time }}</td>
+                <td>{{ record.user_id }}</td>
+                <td>{{ record.user_name }}</td>
+                <td><span class="badge text-bg-secondary">{{ record.session_id }}</span></td>
+                <td>
+                  <span class="badge {{ 'text-bg-success' if record.status == 'Present' else 'text-bg-warning' }}">
+                    {{ record.status }}
+                  </span>
+                </td>
+                <td class="text-secondary">{{ record.method }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-center text-secondary py-4">No records yet today.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>window.FA = { isAuthenticated: {{ 'true' if current_user else 'false' }} };</script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}"></script>
+{% endblock %}

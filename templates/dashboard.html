@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; Face Attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h4 mb-0">Admin dashboard</h1>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label class="form-label small mb-0 text-secondary" for="date">Date</label>
+    <input class="form-control form-control-sm" type="date" id="date" name="date" value="{{ date }}">
+    <button class="btn btn-sm btn-primary" type="submit">View</button>
+  </form>
+</div>
+
+<!-- Headline metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Registered users</div>
+      <div class="stat-value">{{ stats.total_users }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Present</div>
+      <div class="stat-value text-success">{{ stats.marked }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Absent</div>
+      <div class="stat-value text-danger">{{ stats.present }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Attendance rate</div>
+      <div class="stat-value">{{ stats.attendance_rate }}%</div>
+      <div class="progress mt-2" style="height: 5px;">
+        <div class="progress-bar bg-success" style="width: {{ stats.attendance_rate }}%"></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Trend -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header fw-semibold"><i class="bi bi-graph-up me-2"></i>Attendance trend (last 14 days)</div>
+      <div class="card-body">
+        {% if stats.trend %}
+          <div class="chart-wrap">
+            <svg class="trend-chart" viewBox="0 0 700 240" preserveAspectRatio="none"
+                 role="img" aria-label="Attendance trend">
+              {% set max_val = stats.trend | map(attribute='total') | max %}
+              {% for point in stats.trend %}
+                {% set pct = (point.total / max_val * 100) if max_val else 0 %}
+                {% set idx = loop.index0 %}
+                {% set bar_w = 700 / (stats.trend | length) %}
+                <rect x="{{ (idx * bar_w) + 6 }}" y="{{ 220 - (pct * 2) }}"
+                      width="{{ bar_w - 12 }}" height="{{ pct * 2 }}"
+                      rx="3" class="trend-bar">
+                  <title>{{ point.attendance_date }}: {{ point.total }}</title>
+                </rect>
+                <text x="{{ (idx * bar_w) + (bar_w / 2) }}" y="236"
+                      class="trend-label">{{ point.attendance_date[5:] }}</text>
+              {% endfor %}
+            </svg>
+          </div>
+        {% else %}
+          <p class="text-secondary text-center py-4 mb-0">No attendance history yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- By session -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header fw-semibold"><i class="bi bi-pie-chart me-2"></i>By session</div>
+      <div class="card-body">
+        {% if stats.by_session %}
+          {% for row in stats.by_session %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span>{{ row.session_id }}</span>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge text-bg-primary">{{ row.total }}</span>
+                <div class="progress" style="width: 120px; height: 6px;">
+                  <div class="progress-bar" style="width: {{ (row.total / stats.marked * 100) if stats.marked else 0 }}%"></div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-secondary text-center py-4 mb-0">Nothing marked today.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header fw-semibold"><i class="bi bi-clock-history me-2"></i>Recent events</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead><tr><th>When</th><th>User</th><th>Session</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for row in stats.recent %}
+              <tr>
+                <td class="text-secondary small">{{ row.created_at }}</td>
+                <td>{{ row.user_name }}</td>
+                <td><span class="badge text-bg-secondary">{{ row.session_id }}</span></td>
+                <td>
+                  <span class="badge {{ 'text-bg-success' if row.status == 'Present' else 'text-bg-warning' }}">
+                    {{ row.status }}</span>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-secondary py-4">No events yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per user -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header fw-semibold"><i class="bi bi-people me-2"></i>Days present per user</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead><tr><th>User</th><th>ID</th><th class="text-end">Days</th></tr></thead>
+          <tbody>
+            {% for row in by_user %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td class="text-secondary small">{{ row.user_id }}</td>
+                <td class="text-end">
+                  <span class="badge text-bg-primary">{{ row.days_present }}</span>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-secondary py-4">No users yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

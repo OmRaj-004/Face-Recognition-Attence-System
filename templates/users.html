@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Users &middot; Face Attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h4 mb-0">Registered users</h1>
+  <div class="d-flex gap-2">
+    <button class="btn btn-sm btn-outline-light" id="retrainBtn">
+      <i class="bi bi-arrow-repeat me-1"></i>Retrain model
+    </button>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('register') }}">
+      <i class="bi bi-person-plus me-1"></i>Register
+    </a>
+  </div>
+</div>
+
+<div id="trainResult" class="d-none alert alert-info small"></div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-sm-9 col-lg-10">
+        <input class="form-control" name="q" value="{{ search }}"
+               placeholder="Search by name or user ID…">
+      </div>
+      <div class="col-sm-3 col-lg-2 d-grid">
+        <button class="btn btn-primary" type="submit">Search</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">{{ users|length }} user(s)</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>User ID</th><th>Name</th><th>Department</th><th>Email</th>
+          <th>Samples</th><th>Status</th><th>Registered</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+          <tr>
+            <td class="font-monospace">{{ user.user_id }}</td>
+            <td>{{ user.name }}</td>
+            <td class="text-secondary">{{ user.department or '—' }}</td>
+            <td class="text-secondary small">{{ user.email or '—' }}</td>
+            <td>
+              <span class="badge {{ 'text-bg-success' if user.sample_count >= 3 else 'text-bg-warning' }}">
+                {{ user.sample_count }}</span>
+            </td>
+            <td>
+              <span class="badge {{ 'text-bg-success' if user.active else 'text-bg-secondary' }}">
+                {{ 'Active' if user.active else 'Inactive' }}</span>
+            </td>
+            <td class="text-secondary small">{{ user.created_at }}</td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <form method="post" action="{{ url_for('toggle_user', user_id=user.user_id) }}">
+                  <button class="btn btn-outline-light" title="{{ 'Deactivate' if user.active else 'Activate' }}">
+                    {{ 'Disable' if user.active else 'Enable' }}
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('delete_user', user_id=user.user_id) }}"
+                      onsubmit="return confirm('Delete {{ user.name }}? Their face samples and attendance records will also be removed.');">
+                  <button class="btn btn-outline-danger" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center text-secondary py-4">
+            No users found.
+            <a href="{{ url_for('register') }}">Register the first one</a>.
+          </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('retrainBtn').addEventListener('click', async function () {
+    const btn = this;
+    const box = document.getElementById('trainResult');
+    btn.disabled = true;
+    btn.textContent = 'Training…';
+
+    try {
+      const res = await fetch("{{ url_for('train') }}", {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'fetch' }
+      });
+      const data = await res.json();
+      box.textContent = `Trained on ${data.samples} sample(s) from ${data.users} user(s).`;
+    } catch (err) {
+      box.textContent = 'Training failed: ' + err.message;
+      box.classList.replace('alert-info', 'alert-danger');
+    } finally {
+      box.classList.remove('d-none');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Retrain model';
+    }
+  });
+</script>
+{% endblock %}

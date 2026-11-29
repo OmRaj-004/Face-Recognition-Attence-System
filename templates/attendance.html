@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Records &middot; Face Attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h4 mb-0">Attendance records</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-success" href="{{ url_for('export', format='csv', date=date, session=session_id, status=status) }}">
+      <i class="bi bi-filetype-csv me-1"></i>CSV
+    </a>
+    <a class="btn btn-sm btn-success" href="{{ url_for('export', format='xlsx', date=date, session=session_id, status=status) }}">
+      <i class="bi bi-file-earmark-excel me-1"></i>Excel
+    </a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-sm-6 col-lg-3">
+        <label class="form-label small" for="date">Date</label>
+        <input class="form-control form-control-sm" type="date" id="date"
+               name="date" value="{{ date }}">
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label class="form-label small" for="session">Session</label>
+        <select class="form-select form-select-sm" id="session" name="session">
+          <option value="">All sessions</option>
+          {% for s in sessions %}
+            <option value="{{ s }}" {% if s == session_id %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+          <option value="default" {% if session_id == 'default' %}selected{% endif %}>default</option>
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label class="form-label small" for="user_id">User ID</label>
+        <input class="form-control form-control-sm" id="user_id" name="user_id"
+               value="{{ user_id }}" placeholder="All users">
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label class="form-label small" for="status">Status</label>
+        <select class="form-select form-select-sm" id="status" name="status">
+          <option value="">All</option>
+          <option value="Present" {% if status == 'Present' %}selected{% endif %}>Present</option>
+          <option value="Late" {% if status == 'Late' %}selected{% endif %}>Late</option>
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-1 d-grid">
+        <button class="btn btn-sm btn-primary" type="submit">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Summary tiles -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Present</div>
+      <div class="stat-value text-success">{{ stats.marked - stats.late }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Late</div>
+      <div class="stat-value text-warning">{{ stats.late }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Absent</div>
+      <div class="stat-value text-danger">{{ stats.present }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-label">Rate</div>
+      <div class="stat-value">{{ stats.attendance_rate }}%</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Records table -->
+<div class="card mb-4">
+  <div class="card-header fw-semibold">Marked records ({{ records|length }})</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>#</th><th>Time</th><th>User ID</th><th>Name</th>
+          <th>Session</th><th>Status</th><th>Method</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+          <tr>
+            <td class="text-secondary">{{ record.attendance_id }}</td>
+            <td class="font-monospace">{{ record.check_in_time }}</td>
+            <td>{{ record.user_id }}</td>
+            <td>{{ record.user_name }}</td>
+            <td><span class="badge text-bg-secondary">{{ record.session_id }}</span></td>
+            <td>
+              <span class="badge {{ 'text-bg-success' if record.status == 'Present' else 'text-bg-warning' }}">
+                {{ record.status }}</span>
+            </td>
+            <td class="text-secondary">{{ record.method }}</td>
+            <td class="text-end">
+              <form method="post" action="{{ url_for('delete_attendance', attendance_id=record.attendance_id, date=date) }}"
+                    onsubmit="return confirm('Delete this attendance record?');">
+                <button class="btn btn-sm btn-outline-danger" title="Delete">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center text-secondary py-4">No records match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Roster including absences -->
+<div class="card">
+  <div class="card-header fw-semibold">Full roster for {{ date }} ({{ summary|length }} users)</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>User ID</th><th>Name</th><th>Department</th><th>Check-in</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for row in summary %}
+          <tr class="{{ 'table-success' if row.check_in_time else '' }}">
+            <td>{{ row.user_id }}</td>
+            <td>{{ row.name }}</td>
+            <td class="text-secondary">{{ row.department or '—' }}</td>
+            <td class="font-monospace">{{ row.check_in_time or '—' }}</td>
+            <td>
+              {% if row.check_in_time %}
+                <span class="badge {{ 'text-bg-success' if row.status == 'Present' else 'text-bg-warning' }}">
+                  {{ row.status }}</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Absent</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-secondary py-4">No users registered.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

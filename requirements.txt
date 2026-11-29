@@ -1,0 +1,27 @@
+# Face Recognition Attendance System
+#
+# Install with:
+#   pip install -r requirements.txt
+#
+# opencv-contrib-python is used instead of opencv-python because it bundles
+# cv2.face, which provides the LBPH recognizer. It is a drop-in replacement.
+#
+# Face detector models are NOT pip packages. They live in models/:
+#   models/face_detection_yunet.onnx              (232 KB)
+#   models/haarcascade_frontalface_default.xml    (930 KB)
+# See README.md for the download command if they are missing.
+
+Flask>=3.0
+opencv-contrib-python>=4.8
+numpy>=1.24
+pandas>=2.0
+openpyxl>=3.1
+psycopg2-binary>=2.9
+
+# ---------------------------------------------------------------------------
+# Optional: higher-accuracy recognition using 128-dimensional embeddings.
+# Requires dlib, which has no prebuilt wheel on Windows. Set FA_BACKEND=dlib
+# once installed, then retrain the model from the dashboard.
+#
+# face_recognition>=1.3
+# ---------------------------------------------------------------------------

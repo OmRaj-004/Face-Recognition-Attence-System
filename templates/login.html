@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Login &middot; Face Attendance{% endblock %}
+
+{% block main_class %}login-page{% endblock %}
+
+{% block content %}
+<div class="login-shell">
+  <div class="card login-card">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center mb-4">
+        <div class="brand-mark brand-mark-lg mx-auto mb-3">FA</div>
+        <h1 class="h4 mb-1">Face Attendance</h1>
+        <p class="text-secondary small mb-0">Sign in to the admin dashboard</p>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-danger py-2 small">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" autocomplete="off">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+        <div class="mb-3">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-control" id="username" name="username" required autofocus>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" id="password" name="password" type="password" required>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="session_id">Attendance session</label>
+          <select class="form-select" id="session_id" name="session_id">
+            {% for s in sessions %}
+              <option value="{{ s }}">{{ s }}</option>
+            {% endfor %}
+            <option value="default">default</option>
+          </select>
+          <div class="form-text">Attendance is stored per session, so a person
+            can be marked once per session but not repeatedly.</div>
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit">Sign in</button>
+      </form>
+
+      <div class="text-center mt-4">
+        <a class="btn btn-link btn-sm text-secondary" href="{{ url_for('index') }}">
+          View today&rsquo;s attendance without signing in
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-secondary small text-center mt-3">
+    Default credentials &mdash; <code>admin</code> / <code>admin123</code>.
+    Change <code>ADMIN_PASSWORD</code> in <code>config.py</code> for real use.
+  </p>
+</div>
+{% endblock %}
