@@ -71,6 +71,9 @@ DETECTION_BACKEND = os.environ.get("FA_DETECTOR", "yunet")
 # Camera
 # --------------------------------------------------------------------------
 CAMERA_INDEX = int(os.environ.get("FA_CAMERA_INDEX", "0"))
+# Optional video file path or IP/phone camera stream URL (e.g. DroidCam / RTSP).
+# When set, VideoCamera uses this instead of local webcam indices.
+CAMERA_SOURCE = os.environ.get("FA_CAMERA_SOURCE", None)
 FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
 FPS = 30

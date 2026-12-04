@@ -10,6 +10,7 @@ reads the camera no matter how many people watch the feed, and a browser
 that refreshes mid-scan cannot disturb an in-progress recognition.
 """
 
+import os
 import threading
 import time
 
@@ -107,43 +108,60 @@ class VideoCamera:
 
     # -- capture ------------------------------------------------------
     def _open_camera(self):
-        """Try the configured index, then fall back to other common ones."""
+        """Try CAMERA_SOURCE (stream/file), then configured and fallback indices."""
+        if config.CAMERA_SOURCE:
+            capture = cv2.VideoCapture(config.CAMERA_SOURCE)
+            if capture.isOpened():
+                self.error = None
+                return capture
+            capture.release()
+            return None
+
         candidates = [config.CAMERA_INDEX]
         candidates += [i for i in range(3) if i != config.CAMERA_INDEX]
+        apis = [cv2.CAP_ANY, cv2.CAP_DSHOW] if os.name == "nt" else [cv2.CAP_ANY]
 
         for index in candidates:
-            capture = cv2.VideoCapture(index)
-            if not capture.isOpened():
-                capture.release()
-                continue
+            for api in apis:
+                capture = cv2.VideoCapture(index, api)
+                if not capture.isOpened():
+                    capture.release()
+                    continue
 
-            capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.FRAME_WIDTH)
-            capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.FRAME_HEIGHT)
-            capture.set(cv2.CAP_PROP_FPS, config.FPS)
+                capture.set(cv2.CAP_PROP_FRAME_WIDTH, config.FRAME_WIDTH)
+                capture.set(cv2.CAP_PROP_FRAME_HEIGHT, config.FRAME_HEIGHT)
+                capture.set(cv2.CAP_PROP_FPS, config.FPS)
 
-            # Some drivers ignore the width/height request; confirm real size.
-            width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
-            if not width or width < 100:
-                capture.release()
-                continue
+                # Some drivers ignore the width/height request; confirm real size.
+                width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+                if not width or width < 100:
+                    capture.release()
+                    continue
 
-            if config.CAMERA_INDEX != index:
-                print(f"[camera] falling back to camera index {index}")
-            self.error = None
-            return capture
+                if config.CAMERA_INDEX != index:
+                    print(f"[camera] falling back to camera index {index}")
+                self.error = None
+                return capture
 
         return None
 
     def _update_loop(self):
         self._capture = self._open_camera()
         if self._capture is None:
-            self.error = (
-                "No webcam detected. Close other apps using the camera, "
-                "or set FA_CAMERA_INDEX in config.py."
-            )
+            if config.CAMERA_SOURCE:
+                self.error = (
+                    f"Could not open camera source '{config.CAMERA_SOURCE}'. "
+                    "Check the path or stream URL."
+                )
+            else:
+                self.error = (
+                    "No webcam detected. Connect a webcam, close other apps using it, "
+                    "or set FA_CAMERA_SOURCE to a stream URL / video file."
+                )
             print(f"[camera] {self.error}")
             return
 
+        is_file_source = bool(config.CAMERA_SOURCE and os.path.isfile(config.CAMERA_SOURCE))
         self.started_at = time.time()
         last_time = time.time()
         fps_frames = 0
@@ -151,6 +169,9 @@ class VideoCamera:
         while not self._stop_event.is_set():
             success, frame = self._capture.read()
             if not success or frame is None:
+                if is_file_source:
+                    # Loop video file back to the beginning for continuous demo/testing.
+                    self._capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
                 time.sleep(0.01)
                 continue
 

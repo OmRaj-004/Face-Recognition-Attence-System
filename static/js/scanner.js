@@ -91,7 +91,7 @@
         if (fpsBadge) fpsBadge.textContent = (data.camera.fps || 0) + ' fps';
 
         if (data.camera.error) {
-          setStatus('error', data.camera.error.slice(0, 28));
+          setStatus('error', 'No camera');
         } else if (data.camera.running) {
           setStatus('live', 'Live');
         }
